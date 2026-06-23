@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WiRe – Prüfungssimulator</title>
+<style>
+  :root{
+    --paper:#EEF0F3; --surface:#FFFFFF; --ink:#14171C; --ink-soft:#3A4049; --muted:#6E747E;
+    --pr:#1B4D7E; --pr-tint:#E8F0F8;
+    --or:#A6382B; --or-tint:#F8EAE7;
+    --good:#1C7A4B; --good-tint:#E5F2EB;
+    --warn:#B5780E; --warn-tint:#FBF1DD;
+    --bad:#B23226; --bad-tint:#F8E7E4;
+    --line:#DBDEE3; --line-strong:#BFC4CC;
+    --shadow:0 1px 2px rgba(20,23,28,.06),0 4px 14px rgba(20,23,28,.05);
+    --mono: ui-monospace,"SFMono-Regular","Menlo","Consolas",monospace;
+    --sans: system-ui,-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+    --serif: "Iowan Old Style","Palatino Linotype","Palatino",Georgia,"Times New Roman",serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px;margin:0 auto;padding:0 18px}
+  button{font-family:inherit;cursor:pointer}
+  :focus-visible{outline:3px solid var(--pr);outline-offset:2px}
+  @media (prefers-reduced-motion: reduce){*{transition:none !important}}
+
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .btn{border:1.5px solid var(--ink);background:var(--ink);color:#fff;padding:13px 22px;border-radius:8px;font-size:16px;font-weight:650;letter-spacing:.005em}
+  .btn:hover{background:#000;border-color:#000}
+  .btn.ghost{background:var(--surface);color:var(--ink);border-color:var(--line-strong)}
+  .btn.ghost:hover{border-color:var(--ink)}
+  .btn:disabled{opacity:.38;cursor:not-allowed}
+  .badge{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:5px;font-weight:700}
+  .badge.pr{color:var(--pr);background:var(--pr-tint)}
+  .badge.or{color:var(--or);background:var(--or-tint)}
+
+  /* ---------- home ---------- */
+  .hero{padding:54px 0 30px}
+  .hero h1{font-family:var(--serif);font-weight:600;font-size:44px;line-height:1.04;margin:16px 0 12px;letter-spacing:-.015em}
+  .hero p{color:var(--ink-soft);max-width:52ch;margin:0;font-size:17px}
+  .section-title{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:38px 0 16px;display:flex;align-items:center;gap:14px}
+  .section-title::after{content:"";flex:1;height:1.5px;background:var(--line)}
+  .komm{display:flex;flex-direction:column;gap:14px}
+  .komm-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px 24px;display:flex;justify-content:space-between;align-items:center;gap:18px;box-shadow:var(--shadow)}
+  .komm-card h3{margin:0 0 7px;font-family:var(--serif);font-size:24px;font-weight:600}
+  .komm-card .meta{font-family:var(--mono);font-size:13px;color:var(--muted);letter-spacing:.02em}
+  .komm-card .best{font-family:var(--mono);font-size:13px;color:var(--good);margin-top:7px;font-weight:600}
+  .rules{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin-top:14px;font-size:15.5px;color:var(--ink-soft);box-shadow:var(--shadow)}
+  .rules b{color:var(--ink)}
+  .rules ul{margin:10px 0 0;padding-left:20px}
+  .rules li{margin:7px 0}
+  .hist-row{display:flex;justify-content:space-between;align-items:baseline;padding:12px 2px;border-bottom:1px solid var(--line);font-size:15px}
+  .hist-row .when{font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+  .hist-row .sc{font-family:var(--mono);font-weight:700;font-size:15px}
+  .empty{color:var(--muted);font-size:15px;padding:10px 0}
+
+  /* ---------- exam topbar ---------- */
+  .topbar{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line-strong);box-shadow:0 2px 8px rgba(20,23,28,.04)}
+  .topbar-in{max-width:760px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:14px}
+  .clock{font-family:var(--mono);font-size:27px;font-weight:700;letter-spacing:.01em;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .clock.warn{color:var(--bad)}
+  .topbar .who{flex:1;min-width:0}
+  .topbar .who .t{font-family:var(--serif);font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar .who .p{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.04em}
+  .topbar .acts{display:flex;gap:8px}
+  .mini{border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink);font-family:var(--mono);font-size:12px;letter-spacing:.05em;text-transform:uppercase;font-weight:600;padding:9px 12px;border-radius:7px}
+  .mini:hover{border-color:var(--ink)}
+  .mini.go{border-color:var(--ink);background:var(--ink);color:#fff}
+  .progbar{height:3px;background:var(--line)}
+  .progbar > i{display:block;height:100%;background:var(--pr);transition:width .25s}
+
+  /* ---------- question ---------- */
+  .qwrap{padding:26px 0 132px}
+  .qhead{display:flex;align-items:center;gap:11px;margin-bottom:16px}
+  .qnum{font-family:var(--mono);font-size:13px;color:var(--muted);letter-spacing:.05em;font-weight:600}
+  .stem{font-family:var(--serif);font-size:23px;line-height:1.42;margin:0 0 6px;color:var(--ink)}
+  .hint{font-size:13.5px;color:var(--muted);margin:12px 0 20px;display:flex;gap:8px;align-items:flex-start}
+  .hint::before{content:"!";flex:0 0 auto;width:18px;height:18px;border-radius:50%;background:var(--warn-tint);color:var(--warn);font-family:var(--mono);font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  .opts{display:flex;flex-direction:column;gap:12px}
+  .opt{display:flex;gap:15px;align-items:flex-start;border:2px solid var(--line-strong);background:var(--surface);border-radius:11px;padding:16px 17px;text-align:left;width:100%;font:inherit;color:var(--ink);transition:border-color .12s,background .12s,box-shadow .12s}
+  .opt:hover{border-color:var(--pr)}
+  .opt .mk{flex:0 0 auto;width:30px;height:30px;border:2px solid var(--line-strong);border-radius:7px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:15px;font-weight:700;color:var(--muted);transition:all .12s}
+  .opt .tx{flex:1;font-size:17px;line-height:1.5;padding-top:3px}
+  .opt.on{border-color:var(--pr);background:var(--pr-tint);box-shadow:0 0 0 1px var(--pr) inset}
+  .opt.on .mk{background:var(--pr);border-color:var(--pr);color:#fff}
+
+  .navfoot{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--line-strong);z-index:15;box-shadow:0 -2px 10px rgba(20,23,28,.05)}
+  .navfoot-in{max-width:760px;margin:0 auto;padding:13px 18px;display:flex;gap:12px;align-items:center}
+  .navfoot .spacer{flex:1}
+
+  /* ---------- overview modal ---------- */
+  .modal{position:fixed;inset:0;background:rgba(20,23,28,.5);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+  .sheet{background:var(--paper);border-radius:16px 16px 0 0;width:100%;max-width:760px;max-height:84vh;overflow:auto;padding:24px 20px 28px}
+  @media(min-width:640px){.modal{align-items:center}.sheet{border-radius:14px}}
+  .sheet h3{font-family:var(--serif);margin:0 0 6px;font-size:24px}
+  .sheet .sub{color:var(--ink-soft);font-size:14px;margin:0 0 18px}
+  .grid{display:grid;grid-template-columns:repeat(8,1fr);gap:9px;margin-bottom:18px}
+  @media(max-width:520px){.grid{grid-template-columns:repeat(5,1fr)}}
+  .cell{aspect-ratio:1;border:2px solid var(--line-strong);border-radius:9px;background:var(--surface);font-family:var(--mono);font-size:15px;font-weight:700;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  .cell.done{background:var(--pr);border-color:var(--pr);color:#fff}
+  .cell.cur{outline:3px solid var(--or);outline-offset:2px}
+  .legend{font-family:var(--mono);font-size:12px;color:var(--muted);display:flex;gap:18px;margin-bottom:20px;letter-spacing:.03em}
+  .legend i{display:inline-block;width:13px;height:13px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:2px solid var(--line-strong)}
+  .legend i.d{background:var(--pr);border-color:var(--pr)}
+
+  /* ---------- result ---------- */
+  .res-hero{padding:42px 0 28px}
+  .scorebig{font-family:var(--mono);font-size:66px;font-weight:800;line-height:1;letter-spacing:-.03em;color:var(--ink)}
+  .scorebig small{font-size:25px;color:var(--muted);font-weight:700}
+  .pct{font-family:var(--mono);font-size:17px;margin-top:10px;color:var(--ink-soft);font-weight:600}
+  .splits{display:flex;gap:14px;margin-top:22px;flex-wrap:wrap}
+  .split{flex:1;min-width:150px;background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:14px 16px;box-shadow:var(--shadow)}
+  .split .lbl{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;font-weight:600}
+  .split b{display:block;font-family:var(--mono);font-size:24px;color:var(--ink);margin-top:4px;font-weight:700}
+  .split.pr{border-left:4px solid var(--pr)} .split.or{border-left:4px solid var(--or)}
+
+  .filterbar{display:flex;align-items:center;gap:12px;margin:28px 0 8px;flex-wrap:wrap}
+  .filterbar .src{flex:1;font-family:var(--mono);font-size:12.5px;color:var(--muted);letter-spacing:.02em}
+  .toggle{font-family:var(--mono);font-size:13px;letter-spacing:.03em;font-weight:600;border:1.5px solid var(--line-strong);background:var(--surface);padding:10px 14px;border-radius:7px;color:var(--ink)}
+  .toggle.active{background:var(--or);border-color:var(--or);color:#fff}
+
+  .rev{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:20px 20px;margin:16px 0;box-shadow:var(--shadow)}
+  .rev.err{border-top:4px solid var(--bad)}
+  .rev.ok{border-top:4px solid var(--good)}
+  .rev .rh{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+  .rev .pts{font-family:var(--mono);font-size:14px;font-weight:700;white-space:nowrap;padding:4px 10px;border-radius:6px;background:var(--paper)}
+  .rev .pts.bad{color:var(--bad);background:var(--bad-tint)} .rev .pts.good{color:var(--good);background:var(--good-tint)}
+  .rev .rstem{font-family:var(--serif);font-size:18.5px;line-height:1.42;margin:0 0 14px;color:var(--ink)}
+  .ropt{border-top:1px solid var(--line);padding:14px 0;display:flex;gap:13px}
+  .ropt .rmk{flex:0 0 auto;width:28px;height:28px;border-radius:7px;border:2px solid var(--line-strong);font-family:var(--mono);font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+  .ropt .rbody{flex:1}
+  .ropt .rtx{font-size:16px;line-height:1.5;color:var(--ink)}
+  .ropt .rwhy{font-size:14.5px;color:var(--ink-soft);margin-top:7px;line-height:1.5;padding-left:13px;border-left:2px solid var(--line)}
+  .ropt .tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;padding:3px 7px;border-radius:5px;margin-left:8px;white-space:nowrap;display:inline-block}
+  .ropt.correct .rmk{background:var(--good);border-color:var(--good);color:#fff}
+  .ropt.missed .rmk{border-color:var(--good);color:var(--good);border-style:dashed}
+  .ropt.wrong .rmk{background:var(--bad);border-color:var(--bad);color:#fff}
+  .tag.t-correct{background:var(--good-tint);color:var(--good)}
+  .tag.t-missed{background:var(--warn-tint);color:var(--warn)}
+  .tag.t-wrong{background:var(--bad-tint);color:var(--bad)}
+  .tag.t-skip{background:var(--paper);color:var(--muted)}
+  .src{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.01em}
+  .footnote{color:var(--muted);font-size:13px;line-height:1.55;margin:32px 0 64px;border-top:1px solid var(--line);padding-top:18px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+/* WiRe Prüfungssimulator — Fragen am WU-Skriptum (PR/ÖR 2026) und an den
+   Musterfragen verankert. Punkteregel: pro Frage +1 je richtig gesetzte
+   Markierung, -1 je falsch gesetzte; Minimum 0 pro Frage. Eine nicht gesetzte
+   richtige Markierung kostet nichts. Teilpunkte möglich.
+   Neue Kommission ergänzen: weiteres Objekt ans EXAMS-Array hängen.
+   Timer pro Kommission: Feld durationMin (84 = 70% von 2h). */
+var EXAMS = [
+{ id:"k1", title:"Prüfungskommission I", durationMin:84, questions:[
+  { fach:"PR", stem:"Die 13-jährige Mara (unmündige Minderjährige) kauft ohne Wissen ihrer Eltern in einem Elektronikgeschäft ein Tablet um EUR 400 und bezahlt mit eigenem Erspartem. Welche Aussagen treffen zu?",
+    src:"\u00a7\u00a7 170, 865 ABGB", o:[
+    {t:"Mara ist als unmündige Minderjährige nur beschränkt geschäftsfähig; ein solches Geschäft ist zunächst schwebend unwirksam.",c:true,w:"Unmündige Minderjährige (7.\u201314. Lj.) sind nur begrenzt geschäftsfähig; verpflichtende Geschäfte bleiben bis zur Genehmigung des gesetzlichen Vertreters schwebend unwirksam."},
+    {t:"Genehmigen die Eltern den Vertrag, wird er rückwirkend gültig.",c:true,w:"Die nachträgliche Zustimmung des gesetzlichen Vertreters macht das schwebend unwirksame Geschäft rückwirkend wirksam."},
+    {t:"Da Mara mit eigenem Geld bezahlt hat, ist der Kauf nach dem Taschengeldparagraphen jedenfalls wirksam.",c:false,w:"\u00a7 170 Abs 3 erfasst nur geringfügige, alterstypische Geschäfte des täglichen Lebens \u2013 ein Tablet um EUR 400 fällt nicht darunter."},
+    {t:"Ein Kauf um EUR 400 zählt für eine 13-Jährige zu den geringfügigen Angelegenheiten des täglichen Lebens.",c:false,w:"Weder geringfügig noch alterstypisch; der Taschengeldparagraph greift nicht."},
+    {t:"Mara ist mündige Minderjährige und damit voll geschäftsfähig.",c:false,w:"Mit 13 ist sie unmündig (mündig erst ab 14); Minderjährige sind ohnehin nie voll geschäftsfähig."}
+  ]},
+  { fach:"PR", stem:"Lena kauft beim Händler H ein Notebook des Herstellers T. Nach drei Monaten zeigt sich ein Produktionsfehler. Welche Aussagen sind richtig?",
+    src:"\u00a7\u00a7 922 ff ABGB; Abgrenzung Schadenersatz", o:[
+    {t:"Gewährleistungsbehelfe stehen Lena gegenüber ihrem Vertragspartner H zu, nicht gegenüber dem Hersteller T.",c:true,w:"Gewährleistung wirkt immer gegen den Vertragspartner; gegen den Produzenten geht allenfalls eine davon zu trennende Garantie."},
+    {t:"Gewährleistung setzt ein Verschulden des H voraus.",c:false,w:"Gewährleistung ist verschuldensunabhängig; auf eine Vorwerfbarkeit kommt es nicht an."},
+    {t:"Weil der Fehler vom Hersteller stammt, kann Lena nur gegen T vorgehen.",c:false,w:"Ihr Vertragspartner ist H; die Gewährleistung richtet sich gegen ihn, unabhängig von der Fehlerquelle."},
+    {t:"Gewährleistung greift auch dann, wenn H für den Mangel nichts dafür kann.",c:true,w:"Gerade weil verschuldensunabhängig, haftet der Übergeber auch bei zufälligem Mangel."},
+    {t:"Ein Verschulden des H wäre erst für einen zusätzlichen Schadenersatzanspruch nötig.",c:true,w:"Schadenersatz (anders als Gewährleistung) setzt grundsätzlich Verschulden voraus."}
+  ]},
+  { fach:"PR", stem:"Ordnen Sie die Gewährleistungsregime richtig zu. Welche Aussagen treffen zu?",
+    src:"\u00a7\u00a7 922 ff ABGB; KSchG; VGG", o:[
+    {t:"Ein Kauf zwischen zwei Privatpersonen (C2C) richtet sich nach den allgemeinen Regeln des ABGB.",c:true,w:"B2B- und C2C-Verträge unterliegen dem allgemeinen Gewährleistungsrecht des ABGB."},
+    {t:"Der Warenkauf eines Verbrauchers bei einem Unternehmer (B2C) fällt grundsätzlich unter das VGG.",c:true,w:"Das VGG erfasst B2C-Warenkäufe und digitale Leistungen und verdrängt die ABGB-Regeln großteils."},
+    {t:"Bei einem Geschäft zwischen zwei Unternehmern (B2B) kommt das VGG zur Anwendung.",c:false,w:"Das VGG gilt nur im Verhältnis Unternehmer\u2013Verbraucher; B2B bleibt beim ABGB."},
+    {t:"Beim Privatverkauf zwischen Verbrauchern gibt es überhaupt keine Gewährleistung.",c:false,w:"Klassische Falle: Auch C2C unterliegt der ABGB-Gewährleistung \u2013 sie ist nur nicht zwingend wie im VGG."},
+    {t:"Das VGG findet auch auf reine B2B-Verträge Anwendung.",c:false,w:"Nein \u2013 das VGG ist Verbraucherrecht; zwischen Unternehmern gilt das ABGB."}
+  ]},
+  { fach:"PR", stem:"Tom kauft von der Privatperson P einen gebrauchten Drucker um EUR 80. Es zeigt sich ein Mangel; eine Reparatur würde EUR 350 kosten. Welche Aussagen sind richtig?",
+    src:"\u00a7 932 ABGB", o:[
+    {t:"Vorrangig sind Verbesserung oder Austausch zu verlangen, soweit möglich und verhältnismäßig.",c:true,w:"Es gilt der Vorrang der Nacherfüllung; der Übergeber soll eine zweite Chance erhalten."},
+    {t:"Da die Reparaturkosten (EUR 350) den Kaufpreis (EUR 80) weit übersteigen, ist die Verbesserung unverhältnismäßig.",c:true,w:"Unverhältnismäßigkeit für den Übergeber lässt die primären Behelfe entfallen."},
+    {t:"Tom kann hier sogleich Preisminderung oder Vertragsauflösung verlangen.",c:true,w:"Sind die primären Behelfe unmöglich oder unverhältnismäßig, stehen die sekundären sofort offen."},
+    {t:"Beim Kauf von einer Privatperson ist jede Gewährleistung ausgeschlossen.",c:false,w:"C2C unterliegt sehr wohl der ABGB-Gewährleistung."},
+    {t:"Preisminderung und Vertragsauflösung sind die primären Gewährleistungsbehelfe.",c:false,w:"Sie sind subsidiär; primär sind Verbesserung und Austausch."}
+  ]},
+  { fach:"PR", stem:"Welche Aussagen zu den Fristen im Gewährleistungsrecht sind richtig?",
+    src:"\u00a7\u00a7 924, 933 ABGB; \u00a7\u00a7 11, 18, 28 VGG", o:[
+    {t:"Die Gewährleistungsfrist beträgt bei beweglichen Sachen zwei Jahre ab Übergabe.",c:true,w:"\u00a7 933 Abs 1 ABGB bzw \u00a7 10/18 VGG: zwei Jahre bei beweglichen Sachen."},
+    {t:"Bei unbeweglichen Sachen beträgt die Gewährleistungsfrist drei Jahre.",c:true,w:"\u00a7 933 Abs 1 ABGB: drei Jahre bei unbeweglichen Sachen."},
+    {t:"Die Vermutungsfrist beträgt im VGG sechs Monate.",c:false,w:"Falle: Im VGG beträgt die Vermutungsfrist ein Jahr (\u00a7 11 VGG); sechs Monate gelten nur nach \u00a7 924 ABGB."},
+    {t:"Die Frist zur Geltendmachung läuft ab dem Zeitpunkt, in dem der Übernehmer den Mangel erkennt.",c:false,w:"Sie läuft drei Monate ab Ende der Gewährleistungsfrist \u2013 nicht ab Erkennen des Mangels (\u00a7 933 Abs 3)."},
+    {t:"Die Vermutungsfrist beträgt einheitlich zwei Jahre.",c:false,w:"Zwei Jahre ist die Gewährleistungsfrist (beweglich), nicht die Vermutungsfrist."}
+  ]},
+  { fach:"PR", stem:"Erwin verstirbt ohne Testament. Er hinterlässt seinen Sohn Stefan, seine Mutter Gerda und seinen Bruder Hans. Wie ist die gesetzliche Erbfolge?",
+    src:"\u00a7\u00a7 731 ff ABGB (Parentelensystem)", o:[
+    {t:"Stefan ist Alleinerbe.",c:true,w:"Die erste Parentel (Nachkommen) verdrängt die zweite zur Gänze; der Sohn erbt allein."},
+    {t:"Gerda und Hans erben neben Stefan.",c:false,w:"Solange Nachkommen (1. Parentel) vorhanden sind, kommen Eltern/Geschwister (2. Parentel) nicht zum Zug."},
+    {t:"Die erste Parentel (Nachkommen) verdrängt die zweite Parentel (Eltern und deren Nachkommen) zur Gänze.",c:true,w:"Grundprinzip des Parentelensystems: Eine vorrangige, besetzte Parentel schließt die nachfolgenden aus."},
+    {t:"Gerda erbt als Mutter jedenfalls die Hälfte.",c:false,w:"Die Mutter (2. Parentel) erbt nicht, weil ein Nachkomme vorhanden ist."},
+    {t:"Hans erbt als Bruder, weil er zur ersten Parentel gehört.",c:false,w:"Geschwister gehören zur zweiten Parentel (Nachkommen der Eltern), nicht zur ersten."}
+  ]},
+  { fach:"PR", stem:"Welche Aussagen zum österreichischen Parentelensystem sind richtig?",
+    src:"\u00a7\u00a7 731 ff ABGB", o:[
+    {t:"In den ersten drei Parentelen können vorverstorbene Erben durch ihre Nachkommen repräsentiert werden.",c:true,w:"Repräsentation gilt innerhalb der ersten bis dritten Parentel."},
+    {t:"In der vierten Parentel (Urgroßeltern) erben nur die Urgroßeltern selbst; für ihre Nachkommen gibt es kein Repräsentationsrecht.",c:true,w:"In der 4. Parentel besteht keine Repräsentation \u2013 nur die Urgroßeltern selbst sind berufen (Erbrechtsgrenze)."},
+    {t:"Das gesetzliche Erbrecht reicht unbegrenzt bis zu entferntesten Verwandten jeder Parentel.",c:false,w:"Mit dem Wegfall der Repräsentation in der 4. Parentel endet das gesetzliche Verwandtenerbrecht (Erbrechtsgrenze)."},
+    {t:"Lebt in der vierten Parentel kein Urgroßelternteil mehr, erben an deren Stelle stets deren Kinder.",c:false,w:"Gerade nicht \u2013 in der 4. Parentel gibt es keine Repräsentation."},
+    {t:"Repräsentation bedeutet, dass entferntere Verwandte die näheren verdrängen.",c:false,w:"Umgekehrt: Repräsentation lässt Nachkommen an die Stelle des vorverstorbenen näheren Erben treten."}
+  ]},
+  { fach:"PR", stem:"Markus setzte testamentarisch seine Ehefrau Petra als Erbin ein. Später wird die Ehe rechtskräftig geschieden, das Testament bleibt unverändert. Markus verstirbt. Welche Aussagen sind richtig?",
+    src:"\u00a7 725 ABGB", o:[
+    {t:"Mit der rechtskräftigen Scheidung fällt eine letztwillige Zuwendung an den früheren Ehegatten im Zweifel weg.",c:true,w:"\u00a7 725 ABGB lässt die Zuwendung an den Ehegatten bei Scheidung im Zweifel automatisch entfallen."},
+    {t:"Auch das gesetzliche Erbrecht des Ehegatten entfällt mit der Scheidung.",c:true,w:"Ein geschiedener Ehegatte hat kein gesetzliches Erbrecht mehr."},
+    {t:"Da das Testament nicht widerrufen wurde, erbt Petra wie vorgesehen.",c:false,w:"\u00a7 725 lässt die Zuwendung im Zweifel ohne gesonderten Widerruf wegfallen."},
+    {t:"Die Scheidung hat keinen Einfluss; nur ein ausdrücklicher Widerruf zählt.",c:false,w:"Der Wegfall tritt kraft Gesetzes ein, sofern kein gegenteiliger Wille feststeht."},
+    {t:"Der Wegfall tritt im Zweifel automatisch ein, ohne dass es eines gesonderten Widerrufs bedarf.",c:true,w:"Genau das ordnet \u00a7 725 ABGB als Auslegungsregel an."}
+  ]},
+  { fach:"PR", stem:"Welche Aussagen zum gegenseitigen (synallagmatischen) Vertrag treffen zu?",
+    src:"Synallagma; \u00a7 1052 ABGB", o:[
+    {t:"Beim entgeltlichen Vertrag stehen Leistung und Gegenleistung in einem Austauschverhältnis (Synallagma).",c:true,w:"Das Synallagma ist die wechselseitige Verknüpfung von Leistung und Gegenleistung."},
+    {t:"Daraus folgt, dass jede Partei ihre Leistung grundsätzlich nur Zug um Zug gegen die Gegenleistung erbringen muss.",c:true,w:"Die Einrede des nicht erfüllten Vertrages (Zug-um-Zug, \u00a7 1052) ist Ausdruck des Synallagmas."},
+    {t:"Beim einseitig verpflichtenden Vertrag liegt stets ein Synallagma vor.",c:false,w:"Das Synallagma setzt gegenseitige Leistungspflichten voraus; einseitig verpflichtende Verträge haben keines."},
+    {t:"Die Schenkung ist ein synallagmatischer Vertrag.",c:false,w:"Die Schenkung ist unentgeltlich; es fehlt die Gegenleistung und damit das Synallagma."},
+    {t:"Im Synallagma kann eine Partei die Gegenleistung voll verlangen, ohne selbst zu leisten.",c:false,w:"Gerade nicht \u2013 die Verknüpfung erlaubt der anderen Seite die Zug-um-Zug-Einrede."}
+  ]},
+  { fach:"PR", stem:"Opa schenkt seiner Enkelin ein gebrauchtes Fahrrad. Kurz darauf zeigt sich ein verdeckter Mangel. Welche Aussagen sind richtig?",
+    src:"Gewährleistung nur bei entgeltlichen Geschäften", o:[
+    {t:"Bei einer Schenkung besteht grundsätzlich keine Gewährleistung, weil eine Gegenleistung fehlt.",c:true,w:"Ohne Entgelt gibt es keine subjektive Äquivalenz, die das Gewährleistungsrecht wiederherstellen könnte."},
+    {t:"Auch bei unentgeltlichen Geschäften gelten die vollen Gewährleistungsregeln des ABGB.",c:false,w:"Gewährleistung knüpft an entgeltliche Geschäfte an."},
+    {t:"Gewährleistung dient der Wiederherstellung der subjektiven Äquivalenz, die bei der Schenkung von vornherein fehlt.",c:true,w:"Mangels Gegenleistung gibt es kein gestörtes Austauschverhältnis."},
+    {t:"Die Enkelin kann vom Opa Austausch gegen ein mangelfreies Rad verlangen.",c:false,w:"Gewährleistungsbehelfe stehen bei der Schenkung nicht zu."},
+    {t:"Beim Geschenk gelten dieselben Gewährleistungsfristen wie beim Kauf.",c:false,w:"Es gibt schon keine Gewährleistung \u2013 damit auch keine entsprechenden Fristen."}
+  ]},
+  { fach:"OR", stem:"Welche Aussagen zum Beitritt Österreichs zur Europäischen Union sind richtig?",
+    src:"Skriptum ÖR: Gesamtänderung / EU-Beitritt", o:[
+    {t:"Über die mit dem EU-Beitritt verbundene Gesamtänderung der Bundesverfassung wurde 1994 eine Volksabstimmung durchgeführt.",c:true,w:"Die verpflichtende Volksabstimmung über die Gesamtänderung fand 1994 statt."},
+    {t:"Der tatsächliche Beitritt Österreichs zur EU erfolgte 1995.",c:true,w:"Der Beitritt selbst wurde 1995 wirksam."},
+    {t:"Die Volksabstimmung über den EU-Beitritt fand 1995 statt.",c:false,w:"Falle: Abstimmung 1994, Beitritt 1995."},
+    {t:"Österreich ist seit 1994 Mitglied der EU.",c:false,w:"Mitglied seit 1995; 1994 war nur die Volksabstimmung."},
+    {t:"Der EU-Beitritt war erst die zweite Gesamtänderung der Bundesverfassung.",c:false,w:"Es war die bislang einzige Gesamtänderung."}
+  ]},
+  { fach:"OR", stem:"Welche Aussagen zum Verhältnis von Unionsrecht und nationalem Recht treffen zu?",
+    src:"Skriptum ÖR: Vorrang des Unionsrechts", o:[
+    {t:"Dem Recht der Europäischen Union kommt grundsätzlich Vorrang auch vor nationalem Verfassungsrecht zu.",c:true,w:"Das Skriptum hält fest, dass dem Unionsrecht Vorrang auch vor nationalem Verfassungsrecht zukommt."},
+    {t:"Gerade weil dem Unionsrecht Vorrang auch vor Verfassungsrecht zukommt, war der EU-Beitritt eine Gesamtänderung der Bundesverfassung.",c:true,w:"Der Vorrang des Unionsrechts (auch vor Verfassungsrecht) und die Übertragung von Befugnissen auf die EU machten den Beitritt zur Gesamtänderung."},
+    {t:"Nationales Verfassungsrecht geht dem Unionsrecht immer vor.",c:false,w:"Im Konfliktfall setzt sich grundsätzlich das Unionsrecht durch."},
+    {t:"Der Vorrang gilt nur gegenüber einfachen Gesetzen, nicht gegenüber Verfassungsrecht.",c:false,w:"Der Vorrang erfasst nach dem Skriptum grundsätzlich auch das Verfassungsrecht."},
+    {t:"Mit dem EU-Beitritt wurden auch dem EuGH wesentliche höchstgerichtliche Letztentscheidungsbefugnisse übertragen.",c:true,w:"Das Skriptum nennt die Übertragung von Letztentscheidungsbefugnissen an den EuGH als Teil der Gesamtänderung."}
+  ]},
+  { fach:"OR", stem:"Welche Aussagen zum Volksbegehren sind richtig?",
+    src:"Skriptum ÖR: Direktdemokratische Elemente", o:[
+    {t:"Ein Volksbegehren kann von mindestens 100.000 Stimmberechtigten eingeleitet werden.",c:true,w:"Schwelle: 100.000 Stimmberechtigte."},
+    {t:"Alternativ genügt je ein Sechstel der Wahlberechtigten aus drei Bundesländern.",c:true,w:"Zweiter Weg: je ein Sechstel der Wahlberechtigten dreier Länder."},
+    {t:"Der Nationalrat ist verpflichtet, ein erfolgreiches Volksbegehren in ein Gesetz umzusetzen.",c:false,w:"Der NR muss das Volksbegehren behandeln, ist aber nicht zur Gesetzgebung verpflichtet."},
+    {t:"Ein Volksbegehren führt unmittelbar \u2013 ohne parlamentarische Entscheidung \u2013 zu einem Gesetz.",c:false,w:"Direktdemokratische Elemente führen nicht unmittelbar zu Gesetzen."},
+    {t:"Ein erfolgreiches Volksbegehren wird automatisch zum Gesetz.",c:false,w:"Es bewirkt nur die Behandlung im Nationalrat, nicht den Gesetzesbeschluss."}
+  ]},
+  { fach:"OR", stem:"Welche Aussagen zur Bundesversammlung und zur Absetzung des Bundespräsidenten sind richtig?",
+    src:"Skriptum ÖR: Bundespräsident", o:[
+    {t:"Die Bundesversammlung ist die gemeinsame Versammlung der Mitglieder von Nationalrat und Bundesrat.",c:true,w:"Bundesversammlung = Gesamtheit beider Kammern des Bundesparlaments."},
+    {t:"Die Bundesversammlung besteht aus den Landeshauptleuten unter Vorsitz des Bundeskanzlers.",c:false,w:"Falle: falsch \u2013 sie besteht aus NR- und BR-Mitgliedern."},
+    {t:"Der Bundespräsident kann auf Grund eines Beschlusses der Bundesversammlung durch eine Volksabstimmung abgesetzt werden.",c:true,w:"Die Bundesversammlung beschließt, abgesetzt wird letztlich per Volksabstimmung."},
+    {t:"Der Nationalrat allein kann den Bundespräsidenten seines Amtes entheben.",c:false,w:"Nicht der NR allein \u2013 es braucht Bundesversammlung und Volksabstimmung."},
+    {t:"Die Bundesversammlung wählt den Bundespräsidenten.",c:false,w:"Der Bundespräsident wird unmittelbar vom Volk gewählt."}
+  ]},
+  { fach:"OR", stem:"Welche Aussagen zu den Wahlgrundsätzen sind richtig?",
+    src:"Skriptum ÖR: Wahlgrundsätze", o:[
+    {t:"Unmittelbares Wahlrecht bedeutet, dass die Wähler die Abgeordneten direkt bestimmen, ohne zwischengeschaltetes Wahlmännergremium.",c:true,w:"Unmittelbar = direkte Bestimmung der zu wählenden Personen."},
+    {t:"Persönliches Wahlrecht bedeutet, dass die Stimme persönlich abzugeben ist; eine Stimmabgabe durch einen Vertreter ist ausgeschlossen.",c:true,w:"Persönlich = eigene Stimmabgabe, keine Stellvertretung. Die Briefwahl ist seit 2007 dennoch zulässig."},
+    {t:"Unmittelbares und persönliches Wahlrecht bezeichnen denselben Grundsatz.",c:false,w:"Falle: unmittelbar (keine Wahlmänner) ist nicht dasselbe wie persönlich (keine Stellvertretung bei der Abgabe)."},
+    {t:"Das geheime Wahlrecht soll die freie Wahlentscheidung sichern und Druck verhindern.",c:true,w:"Die Geheimheit schützt die Freiheit der Stimmabgabe."},
+    {t:"Das gleiche Wahlrecht bedeutet, dass jede Stimme denselben Zählwert hat.",c:true,w:"Gleichheit bezieht sich auf den gleichen Zählwert jeder Stimme."}
+  ]},
+  { fach:"OR", stem:"Welche Aussagen zu den direktdemokratischen Elementen der Bundesverfassung treffen zu?",
+    src:"Skriptum ÖR: Volksabstimmung/-befragung/-begehren", o:[
+    {t:"Das Ergebnis einer Volksabstimmung ist rechtlich bindend.",c:true,w:"Die Volksabstimmung entscheidet bindend über den vorgelegten Gesetzesbeschluss."},
+    {t:"Das Ergebnis einer Volksbefragung ist für die Gesetzgebung rechtlich bindend.",c:false,w:"Die Volksbefragung ist nicht rechtlich bindend."},
+    {t:"Volksabstimmung, Volksbefragung und Volksbegehren dürfen nicht unmittelbar (ohne parlamentarische Entscheidung) zu einem Gesetz führen.",c:true,w:"Sie sind der parlamentarischen Gesetzgebung vor- oder nachgelagert, ersetzen sie aber nicht."},
+    {t:"Bei einer Gesamtänderung der Bundesverfassung ist zwingend eine Volksabstimmung durchzuführen.",c:true,w:"Die Gesamtänderung verlangt verpflichtend eine Volksabstimmung."},
+    {t:"Eine freiwillige Volksabstimmung über ein einfaches Bundesgesetz ist unzulässig.",c:false,w:"Eine freiwillige Volksabstimmung ist zulässig (Beispiel: Zwentendorf 1978)."}
+  ]},
+  { fach:"OR", stem:"Welche Aussagen zur verfassungsrechtlich gewährleisteten Eigentumsfreiheit sind richtig?",
+    src:"Skriptum ÖR: Eigentumsfreiheit (Grundrecht)", o:[
+    {t:"Die Eigentumsfreiheit ist ein verfassungsrechtlich (grundrechtlich) gewährleistetes Recht.",c:true,w:"Es handelt sich um ein Grundrecht, nicht um ein bloß verwaltungsrechtlich gewährleistetes Recht."},
+    {t:"Die Eigentumsfreiheit gilt absolut; Eingriffe sind daher stets rechtswidrig.",c:false,w:"Eingriffe sind bei öffentlichem Interesse und Verhältnismäßigkeit zulässig \u2013 das Recht gilt nicht absolut."},
+    {t:"Legt ein Gesetz fixe Preise für Produkte fest, wird in die Eigentumsfreiheit eingegriffen.",c:true,w:"Preisregelungen greifen in die durch die Eigentumsgarantie geschützte Position ein."},
+    {t:"Die Eigentumsfreiheit schützt nur körperliche Sachen; vermögenswerte Rechte wie ein Mietrecht sind nicht erfasst.",c:false,w:"Als Eigentum gilt jedes vermögenswerte Privatrecht, also auch etwa ein Mietrecht."},
+    {t:"Die Eigentumsfreiheit ist nur einfachgesetzlich, nicht verfassungsrechtlich geschützt.",c:false,w:"Sie ist verfassungsrechtlich (grundrechtlich) verankert."}
+  ]},
+  { fach:"OR", stem:"Welche Aussagen zum Bundespräsidenten sind richtig?",
+    src:"Skriptum ÖR: Wahl und Stellung des BPräs", o:[
+    {t:"Der Bundespräsident wird unmittelbar vom Volk gewählt.",c:true,w:"Direktwahl durch das Bundesvolk."},
+    {t:"Die Amtszeit beträgt sechs Jahre.",c:true,w:"Funktionsperiode von sechs Jahren."},
+    {t:"Eine Wiederwahl des Bundespräsidenten ist beliebig oft möglich.",c:false,w:"Nur eine unmittelbar anschließende Wiederwahl ist zulässig."},
+    {t:"Der Bundespräsident wird von der Bundesversammlung gewählt.",c:false,w:"Nicht von der Bundesversammlung, sondern unmittelbar vom Volk."},
+    {t:"Die Amtszeit beträgt fünf Jahre und ist unbegrenzt verlängerbar.",c:false,w:"Sechs Jahre, nur einmalige Wiederwahl."}
+  ]},
+  { fach:"OR", stem:"Welche Aussagen zur Beschlussfassung über ein Bundesverfassungsgesetz im Nationalrat sind richtig?",
+    src:"Skriptum ÖR: Gesetzgebung (Quoren)", o:[
+    {t:"Erforderlich ist ein Präsenzquorum von der Hälfte der Abgeordneten.",c:true,w:"Anwesenheit von mindestens der Hälfte der Mitglieder."},
+    {t:"Erforderlich ist ein Konsensquorum von zwei Dritteln der abgegebenen Stimmen.",c:true,w:"Zweidrittelmehrheit der abgegebenen Stimmen."},
+    {t:"Einfaches Bundesgesetz und Verfassungsgesetz unterliegen denselben Mehrheitserfordernissen.",c:false,w:"Das Verfassungsgesetz verlangt strengere Quoren (Hälfte anwesend, zwei Drittel Zustimmung)."},
+    {t:"Für ein Verfassungsgesetz genügt die einfache Mehrheit der Anwesenden.",c:false,w:"Es braucht eine Zweidrittelmehrheit, nicht die einfache Mehrheit."},
+    {t:"Verfassungsbestimmungen müssen ausdrücklich als solche bezeichnet werden.",c:true,w:"Verfassungsrecht muss als \u201eBVG\u201c oder \u201eVerfassungsbestimmung\u201c erkennbar gemacht werden."}
+  ]},
+  { fach:"OR", stem:"Welche Aussagen zum Grundrecht auf Datenschutz treffen zu?",
+    src:"Skriptum ÖR: Datenschutz-Grundrecht", o:[
+    {t:"Es umfasst ein Recht auf Auskunft über die zur eigenen Person verarbeiteten Daten.",c:true,w:"Das Auskunftsrecht ist zentraler Bestandteil des Datenschutzes."},
+    {t:"Betroffene haben unter bestimmten Voraussetzungen ein Recht auf Löschung (Recht auf Vergessenwerden).",c:true,w:"Unter den gesetzlichen Voraussetzungen besteht ein Löschungsanspruch."},
+    {t:"Das Datenschutz-Grundrecht gilt absolut und kennt keine Einschränkungen.",c:false,w:"Es ist \u2013 wie andere Grundrechte \u2013 unter Voraussetzungen einschränkbar."},
+    {t:"Es besteht auch ein Recht auf Richtigstellung unrichtiger Daten.",c:true,w:"Ein Recht auf Berichtigung/Richtigstellung besteht sehr wohl."},
+    {t:"Das Datenschutz-Grundrecht schützt nur Daten von Unternehmen.",c:false,w:"Geschützt sind personenbezogene Daten natürlicher Personen."}
+  ]}
+]},
+{ id:"k2", title:"Prüfungskommission II", durationMin:84, questions:[
+  { fach:"PR", stem:"Welche Aussagen zur Geschäftsfähigkeit Minderjähriger sind richtig?",
+    src:"\u00a7\u00a7 21, 170 ABGB", o:[
+    {t:"Kinder (vor Vollendung des 7. Lebensjahres) sind grundsätzlich geschäftsunfähig.",c:true,w:"Bis zum 7. Geburtstag besteht grundsätzlich Geschäftsunfähigkeit."},
+    {t:"Mündige Minderjährige sind voll geschäftsfähig wie Volljährige.",c:false,w:"Auch mündige Minderjährige (14.\u201318. Lj.) sind nur erweitert, nicht voll geschäftsfähig."},
+    {t:"Mit Vollendung des 18. Lebensjahres tritt grundsätzlich volle Geschäftsfähigkeit ein.",c:true,w:"Mit der Volljährigkeit besteht grundsätzlich unbeschränkte Geschäftsfähigkeit."},
+    {t:"Je älter der Minderjährige, desto näher ist er an der vollen Geschäftsfähigkeit.",c:true,w:"Das Gesetz stuft die Geschäftsfähigkeit nach dem Alter ab."},
+    {t:"Eine nicht entscheidungsfähige Person mit geistiger Beeinträchtigung ist trotz Volljährigkeit nicht unbeschränkt geschäftsfähig.",c:true,w:"Fehlende Entscheidungsfähigkeit schränkt die Geschäftsfähigkeit unabhängig vom Alter ein."}
+  ]},
+  { fach:"PR", stem:"Eine Sache mit einem mangelfreien Verkehrswert von EUR 1.000 wurde um EUR 800 verkauft. Wegen eines Mangels beträgt der tatsächliche Wert nur EUR 600. Welche Aussagen zur Preisminderung sind richtig?",
+    src:"\u00a7 932 ABGB (relative Berechnungsmethode)", o:[
+    {t:"Die Preisminderung erfolgt nach der relativen Berechnungsmethode.",c:true,w:"Der Preis wird im Verhältnis mangelhafter zu mangelfreiem Wert herabgesetzt."},
+    {t:"Der geminderte Preis beträgt EUR 480.",c:true,w:"800 mal (600/1000) = 480."},
+    {t:"Der Käufer kann den Preis um EUR 320 herabsetzen.",c:true,w:"Minderungsbetrag = 800 minus 480 = 320."},
+    {t:"Die Minderung entspricht stets der Differenz aus mangelfreiem und mangelhaftem Wert (hier EUR 400).",c:false,w:"Das wäre die absolute Methode; richtig ist die relative Berechnung."},
+    {t:"Der geminderte Preis beträgt EUR 600 (der tatsächliche Wert der mangelhaften Sache).",c:false,w:"Nicht der Istwert ist der geminderte Preis, sondern der relativ berechnete Betrag (480)."}
+  ]},
+  { fach:"PR", stem:"Welche Aussagen zur Abgrenzung von Gewährleistung und Schadenersatz sind richtig?",
+    src:"\u00a7\u00a7 922 ff, 1295 ff ABGB", o:[
+    {t:"Gewährleistung ist verschuldensunabhängig, Schadenersatz setzt grundsätzlich Verschulden voraus.",c:true,w:"Zentraler Unterschied: Gewährleistung ohne Verschulden, Schadenersatz mit Verschulden."},
+    {t:"Wer Schadenersatz wegen eines Mangelfolgeschadens begehrt, muss in der Regel ein Verschulden des Schädigers darlegen.",c:true,w:"Verschulden ist Voraussetzung des verschuldensabhängigen Schadenersatzes."},
+    {t:"Gewährleistung und Schadenersatz schließen einander aus.",c:false,w:"Sie können nebeneinander bestehen; ein Ausschluss besteht nicht."},
+    {t:"Schadenersatz kann niemals Folgeschäden umfassen.",c:false,w:"Gerade Mangelfolgeschäden sind ein typisches Anwendungsfeld des Schadenersatzes."},
+    {t:"Für die Gewährleistung kommt es darauf an, ob den Übergeber ein Verschulden trifft.",c:false,w:"Nein \u2013 Gewährleistung ist verschuldensunabhängig."}
+  ]},
+  { fach:"PR", stem:"Ein Mangel kommt acht Monate nach Übergabe hervor. Welche Aussagen sind richtig?",
+    src:"\u00a7 924 ABGB; \u00a7 11 VGG", o:[
+    {t:"Beim B2C-Warenkauf greift die Vermutung der Mangelhaftigkeit noch, weil sie dort ein Jahr beträgt.",c:true,w:"\u00a7 11 VGG: einjährige Vermutungsfrist \u2013 nach 8 Monaten noch offen."},
+    {t:"Beim B2B-Geschäft greift die Vermutung nach acht Monaten nicht mehr, weil sie dort sechs Monate beträgt.",c:true,w:"\u00a7 924 ABGB: sechs Monate \u2013 nach 8 Monaten bereits abgelaufen."},
+    {t:"Ohne greifende Vermutung muss der Übernehmer beweisen, dass der Mangel schon bei Übergabe vorlag.",c:true,w:"Die Beweislastumkehr fällt weg; dann trägt der Übernehmer die Beweislast."},
+    {t:"Die Vermutung gilt immer, auch wenn sie mit der Art der Sache oder des Mangels unvereinbar wäre.",c:false,w:"\u00a7 924 Satz 3: Die Vermutung gilt nicht, soweit sie mit Art der Sache oder des Mangels unvereinbar ist."},
+    {t:"Greift die Vermutung, muss der Übernehmer nur nachweisen, dass die Sache jetzt mangelhaft ist.",c:true,w:"Innerhalb der Vermutungsfrist genügt der Nachweis des aktuellen Mangels."}
+  ]},
+  { fach:"PR", stem:"Anna verstirbt ohne Testament und hinterlässt ihren Ehemann Bert und zwei gemeinsame Kinder. Welche Aussagen sind richtig?",
+    src:"\u00a7\u00a7 744, 731 ff ABGB", o:[
+    {t:"Der Ehegatte erbt neben Kindern ein Drittel des Nachlasses.",c:true,w:"\u00a7 744 ABGB: Ehegattenerbteil neben Kindern beträgt ein Drittel."},
+    {t:"Die Kinder teilen sich die restlichen zwei Drittel zu gleichen Teilen.",c:true,w:"Die zwei Kinder erhalten je ein Drittel."},
+    {t:"Der Ehegatte erbt neben Kindern die Hälfte.",c:false,w:"Die Hälfte gebührt dem Ehegatten nur neben Eltern (2. Parentel), nicht neben Kindern."},
+    {t:"Der Ehegatte zählt zu einer Parentel.",c:false,w:"Der Ehegatte erbt aufgrund eigenen gesetzlichen Erbrechts, außerhalb des Parentelensystems."},
+    {t:"Neben dem Ehegatten und den Kindern erbt auch ein noch lebender Elternteil der Verstorbenen mit.",c:false,w:"Die zweite Parentel (Eltern) ist ausgeschlossen, solange Nachkommen vorhanden sind."}
+  ]},
+  { fach:"PR", stem:"Clara verstirbt kinderlos und unverheiratet. Sie hinterlässt ihren Vater Veit und ihre Schwester Sina (Tochter von Veit und der bereits verstorbenen Mutter). Wie ist die Erbfolge?",
+    src:"\u00a7\u00a7 735 f ABGB (2. Parentel, Repräsentation)", o:[
+    {t:"Mangels Nachkommen kommt die zweite Parentel (Eltern und deren Nachkommen) zum Zug.",c:true,w:"Ohne 1. Parentel erbt die 2. Parentel."},
+    {t:"Veit erbt die Hälfte.",c:true,w:"Der lebende Elternteil erhält seine Hälfte."},
+    {t:"Der Anteil der vorverstorbenen Mutter fällt durch Repräsentation an deren Nachkommen, also an Sina.",c:true,w:"Repräsentation: An die Stelle der verstorbenen Mutter tritt ihre Tochter Sina."},
+    {t:"Veit erbt als Vater den gesamten Nachlass allein.",c:false,w:"Die Hälfte der Mutter geht über Repräsentation an Sina."},
+    {t:"Sina erbt nichts, weil Geschwister generell nicht erbberechtigt sind.",c:false,w:"Geschwister erben in der 2. Parentel über die Repräsentation des verstorbenen Elternteils."}
+  ]},
+  { fach:"PR", stem:"Welche Aussagen zum Zustandekommen eines Vertrages sind richtig?",
+    src:"\u00a7\u00a7 861 ff ABGB (Konsens, Antrag/Annahme)", o:[
+    {t:"Ein Vertrag kommt durch übereinstimmende Willenserklärungen (Angebot und Annahme) zustande.",c:true,w:"Konsens über die wesentlichen Punkte begründet den Vertrag."},
+    {t:"Ein verbindlicher Antrag muss so bestimmt sein, dass die Annahme durch ein bloßes Ja möglich ist.",c:true,w:"Hinreichende Bestimmtheit ist Voraussetzung eines bindenden Antrags."},
+    {t:"Eine bloße Einladung, ein Angebot zu stellen (z. B. Schaufensterauslage), ist bereits ein bindender Antrag.",c:false,w:"Das ist eine unverbindliche Einladung zur Angebotsstellung, kein bindender Antrag."},
+    {t:"Schweigen gilt im Privatrecht grundsätzlich als Zustimmung.",c:false,w:"Schweigen bedeutet grundsätzlich keine Zustimmung."},
+    {t:"Ein Vertrag kommt auch ohne Einigung über die wesentlichen Punkte zustande.",c:false,w:"Ohne Konsens über die wesentlichen Vertragspunkte entsteht kein Vertrag."}
+  ]},
+  { fach:"PR", stem:"Ein Malermeister streicht die Fassade eines Hauses. Welche Aussagen zu den Gewährleistungsfristen sind richtig?",
+    src:"\u00a7 933 ABGB", o:[
+    {t:"Für Arbeiten an unbeweglichen Sachen gilt die dreijährige Gewährleistungsfrist.",c:true,w:"Die längere Frist erfasst auch Arbeiten an unbeweglichen Sachen."},
+    {t:"Es gilt die zweijährige Frist, weil das Anstreichen eine Dienstleistung ist.",c:false,w:"Maßgeblich ist die Unbeweglichkeit des Werks \u2013 daher drei Jahre."},
+    {t:"Die dreijährige Frist gilt nicht nur für die Veräußerung von Grundstücken, sondern auch für Arbeiten daran.",c:true,w:"Anstreichen, Verputzen, Installationen zählen dazu."},
+    {t:"Die Geltendmachungsfrist beträgt drei Monate ab Ende der Gewährleistungsfrist.",c:true,w:"\u00a7 933 Abs 3: drei Monate ab Fristende."},
+    {t:"Bei einem Verbrauchergeschäft dürfen die Fristen zu Lasten des Verbrauchers verkürzt werden.",c:false,w:"Beim Verbrauchergeschäft sind verkürzende Vereinbarungen zu Lasten des Verbrauchers unzulässig."}
+  ]},
+  { fach:"PR", stem:"Welche Aussage zum Taschengeldparagraphen (\u00a7 170 Abs 3 ABGB) ist zutreffend?",
+    src:"\u00a7 170 Abs 3 ABGB", o:[
+    {t:"Ein Minderjähriger kann ein alterstypisches, geringfügiges Geschäft des täglichen Lebens schließen, das mit Erfüllung (Bezahlung aus eigenen Mitteln) wirksam wird.",c:true,w:"Genau diese Konstellation regelt der Taschengeldparagraph."},
+    {t:"Der Taschengeldparagraph erlaubt jeden Vertragsabschluss unabhängig von Wert und Bedeutung.",c:false,w:"Er ist auf geringfügige, alterstypische Alltagsgeschäfte beschränkt."},
+    {t:"Das Geschäft wird sofort wirksam, auch wenn noch nicht bezahlt wurde.",c:false,w:"Die Wirksamkeit tritt erst mit der Erfüllung (Bezahlung) ein."},
+    {t:"Der Taschengeldparagraph gilt nur für Volljährige.",c:false,w:"Er betrifft gerade Minderjährige."},
+    {t:"Ein hochpreisiger Kauf (z. B. ein Auto) fällt jedenfalls darunter.",c:false,w:"Hochpreisige Geschäfte sind nicht geringfügig und damit nicht erfasst."}
+  ]},
+  { fach:"PR", stem:"Welche Voraussetzungen müssen für einen verschuldensabhängigen Schadenersatzanspruch grundsätzlich vorliegen?",
+    src:"\u00a7\u00a7 1293 ff ABGB", o:[
+    {t:"Ein Schaden.",c:true,w:"Ohne Schaden kein Ersatzanspruch."},
+    {t:"Kausalität zwischen Verhalten und Schaden.",c:true,w:"Der Schaden muss durch das Verhalten verursacht worden sein."},
+    {t:"Rechtswidrigkeit.",c:true,w:"Das schädigende Verhalten muss rechtswidrig sein."},
+    {t:"Verschulden.",c:true,w:"Beim verschuldensabhängigen Schadenersatz ist Verschulden erforderlich."},
+    {t:"Ein aufrechter Gewährleistungsanspruch.",c:false,w:"Schadenersatz besteht unabhängig von einem Gewährleistungsanspruch."}
+  ]},
+  { fach:"OR", stem:"Welche Aussagen zur Gesamtänderung der Bundesverfassung sind richtig?",
+    src:"Skriptum ÖR: Gesamtänderung", o:[
+    {t:"Eine Gesamtänderung der Bundesverfassung bedarf zwingend einer Volksabstimmung.",c:true,w:"Bei der Gesamtänderung ist die Volksabstimmung verpflichtend \u2013 zusätzlich zur Zweidrittelmehrheit im Nationalrat."},
+    {t:"Bislang hat eine solche Gesamtänderung erst einmal stattgefunden.",c:true,w:"Es gab bis heute nur eine Gesamtänderung."},
+    {t:"Diese eine Gesamtänderung betraf den EU-Beitritt.",c:true,w:"Die Gesamtänderung erfolgte anlässlich des EU-Beitritts."},
+    {t:"Eine Gesamtänderung kann allein durch den Nationalrat ohne Volksabstimmung beschlossen werden.",c:false,w:"Die Volksabstimmung ist hier zwingend."},
+    {t:"Die Gesamtänderung betraf die Einführung des Euro.",c:false,w:"Sie betraf den EU-Beitritt, nicht die Euro-Einführung."}
+  ]},
+  { fach:"OR", stem:"Welche Aussagen zu Volksabstimmung und Volksbefragung sind richtig?",
+    src:"Skriptum ÖR: Direktdemokratie", o:[
+    {t:"Das Ergebnis einer Volksabstimmung ist rechtlich bindend.",c:true,w:"Die Volksabstimmung entscheidet bindend über den vorgelegten Gesetzesbeschluss."},
+    {t:"Das Ergebnis einer Volksbefragung ist rechtlich nicht bindend.",c:true,w:"Die Volksbefragung hat keine rechtliche Bindungswirkung."},
+    {t:"Eine freiwillige Volksabstimmung über ein einfaches Bundesgesetz ist unzulässig.",c:false,w:"Sie ist zulässig (Beispiel: Zwentendorf 1978)."},
+    {t:"Volksabstimmung und Volksbefragung sind rechtlich dasselbe.",c:false,w:"Sie unterscheiden sich gerade in der Bindungswirkung."},
+    {t:"Eine Volksbefragung kann den Nationalrat rechtlich zwingen, ein bestimmtes Gesetz zu beschließen.",c:false,w:"Eine Volksbefragung bindet den Gesetzgeber rechtlich nicht."}
+  ]},
+  { fach:"OR", stem:"Welche Aussagen zum Nationalrat sind richtig?",
+    src:"Skriptum ÖR: Nationalrat", o:[
+    {t:"Der Nationalrat wird unmittelbar vom Bundesvolk gewählt.",c:true,w:"Direktwahl durch das Bundesvolk."},
+    {t:"Die Gesetzgebungsperiode beträgt fünf Jahre.",c:true,w:"Die Legislaturperiode des Nationalrats beträgt fünf Jahre."},
+    {t:"Der Nationalrat ist der unmittelbar demokratisch legitimierte Bundesgesetzgeber.",c:true,w:"Er ist das zentrale Gesetzgebungsorgan auf Bundesebene."},
+    {t:"Der Nationalrat wird vom Bundesrat bestellt.",c:false,w:"Der Nationalrat wird direkt vom Volk gewählt, nicht vom Bundesrat bestellt."},
+    {t:"Der Nationalrat wird vom Bundespräsidenten ernannt.",c:false,w:"Er wird gewählt, nicht ernannt."}
+  ]},
+  { fach:"OR", stem:"Welche Aussagen zum Wahlrecht zum Nationalrat sind richtig?",
+    src:"Skriptum ÖR: aktives/passives Wahlrecht", o:[
+    {t:"Aktiv wahlberechtigt ist, wer am Wahltag das 16. Lebensjahr vollendet hat.",c:true,w:"Aktives Wahlrecht ab 16 Jahren."},
+    {t:"Passiv wahlberechtigt (wählbar) ist, wer am Wahltag das 18. Lebensjahr vollendet hat.",c:true,w:"Passives Wahlrecht ab 18 Jahren."},
+    {t:"Sowohl aktives als auch passives Wahlrecht setzen die österreichische Staatsbürgerschaft voraus.",c:true,w:"Die Verfassung verlangt für beides die Staatsbürgerschaft."},
+    {t:"Auch Personen ohne österreichische Staatsbürgerschaft sind zum Nationalrat wahlberechtigt.",c:false,w:"Fremde sind zum Nationalrat nicht wahlberechtigt."},
+    {t:"Aktiv und passiv wahlberechtigt ist man jeweils ab dem 18. Lebensjahr.",c:false,w:"Aktiv bereits ab 16; nur das passive Wahlrecht beginnt mit 18."}
+  ]},
+  { fach:"OR", stem:"Eine Nationalratsabgeordnete soll per Parteivereinbarung für einen bestimmten Gesetzentwurf stimmen. Welche Aussagen sind richtig?",
+    src:"Skriptum ÖR: Freies Mandat", o:[
+    {t:"Die Abgeordnete hat ein freies Mandat und kann rechtlich nicht zu einem bestimmten Abstimmungsverhalten verpflichtet werden.",c:true,w:"Das freie Mandat schließt einen rechtlichen Abstimmungszwang aus."},
+    {t:"Aufgrund der Klubdisziplin müssen rechtlich alle Klubmitglieder gleich abstimmen.",c:false,w:"Klubdisziplin ist rechtlich nicht erzwingbar (Klubzwang wäre verfassungswidrig)."},
+    {t:"Die Abgeordnete kann sich freiwillig an die Klubdisziplin halten.",c:true,w:"Eine freiwillige Bindung widerspricht dem freien Mandat nicht."},
+    {t:"Ein rechtlicher Zwang zu einem bestimmten Abstimmungsverhalten widerspricht dem freien Mandat.",c:true,w:"Genau das ist Kern des freien Mandats."},
+    {t:"Die Partei kann die Abgeordnete bei Abweichung rechtswirksam zum Mandatsverzicht zwingen.",c:false,w:"Das Mandat steht der Abgeordneten zu; ein erzwungener Verzicht ist nicht möglich."}
+  ]},
+  { fach:"OR", stem:"Welche Aussagen zur Verantwortlichkeit des Bundespräsidenten sind richtig?",
+    src:"Skriptum ÖR: Bundespräsident", o:[
+    {t:"Die rechtliche Verantwortlichkeit kann durch Anklage beim Verfassungsgerichtshof wegen Verletzung der Bundesverfassung geltend gemacht werden.",c:true,w:"Anklage beim VfGH wegen Verfassungsverletzung."},
+    {t:"Diese Anklage erfolgt auf Beschluss der Bundesversammlung.",c:true,w:"Die Bundesversammlung beschließt die Anklage."},
+    {t:"Der Bundespräsident ist rechtlich völlig unverantwortlich.",c:false,w:"Er unterliegt rechtlicher und politischer Verantwortlichkeit."},
+    {t:"Die politische Absetzung des Bundespräsidenten erfolgt durch eine Volksabstimmung.",c:true,w:"Die Absetzung erfolgt per Volksabstimmung (auf Beschluss der Bundesversammlung)."},
+    {t:"Der Nationalrat kann den Bundespräsidenten durch einfachen Beschluss absetzen.",c:false,w:"Eine Absetzung durch einfachen NR-Beschluss ist nicht vorgesehen."}
+  ]},
+  { fach:"OR", stem:"Eine Behörde verhängt eine Verwaltungsstrafe wegen \u201eunangemessenen Verhaltens\u201c, ohne dass das Gesetz dieses Verhalten näher umschreibt. Welche Aussagen zum Legalitätsprinzip sind richtig?",
+    src:"Skriptum ÖR: Legalitätsprinzip / Determinierung", o:[
+    {t:"Das Legalitätsprinzip bindet die gesamte Vollziehung \u2013 Verwaltung und Gerichtsbarkeit \u2013 an das Gesetz.",c:true,w:"Kein Akt der Vollziehung darf gegen eine gesetzliche Regelung verstoßen; das Legalitätsprinzip macht Österreich zum \u201eGesetzesstaat\u201c."},
+    {t:"Gesetze müssen das Handeln der Vollziehung hinreichend genau vorherbestimmen (Determinierungsgebot).",c:true,w:"Gerade bei Strafbestimmungen ist eine genaue Determinierung gefordert; eine vage Strafnorm verstößt dagegen."},
+    {t:"Unbestimmte Rechtsbegriffe und Generalklauseln sind in Gesetzen generell unzulässig.",c:false,w:"Sie sind zulässig, soweit die Sachmaterie es erlaubt (z. B. \u201egute Sitten\u201c in \u00a7 879 ABGB)."},
+    {t:"Das Legalitätsprinzip bindet nur die Verwaltung, nicht die Gerichtsbarkeit.",c:false,w:"Es bindet die gesamte Vollziehung, also auch die Gerichte."},
+    {t:"Eine Strafnorm darf umso unbestimmter sein, je schwerer die angedrohte Strafe ist.",c:false,w:"Im Gegenteil: Gerade Strafbestimmungen müssen besonders genau geregelt sein."}
+  ]},
+  { fach:"OR", stem:"Welche Aussagen zum öffentlich-rechtlichen Rechtsschutz sind richtig?",
+    src:"Skriptum ÖR: Verwaltungsgerichte; VfGH", o:[
+    {t:"Die Verwaltungsgerichte sind ein wichtiger Teil des öffentlich-rechtlichen Rechtsschutzsystems.",c:true,w:"Sie kontrollieren das Verwaltungshandeln."},
+    {t:"Das Verfassungsrecht regelt die Organisation des Staates und garantiert dem Einzelnen fundamentale Rechte gegenüber dem Staat.",c:true,w:"Staatsorganisation und Grundrechte sind Kerngegenstände des Verfassungsrechts."},
+    {t:"Der Verfassungsgerichtshof entscheidet über zivilrechtliche Streitigkeiten zwischen Privaten.",c:false,w:"Dafür sind die ordentlichen Gerichte zuständig, nicht der VfGH."},
+    {t:"Gegen Bescheide von Verwaltungsbehörden ist keinerlei gerichtlicher Rechtsschutz vorgesehen.",c:false,w:"Gegen Bescheide steht der Weg zu den Verwaltungsgerichten offen."},
+    {t:"Der Verfassungsgerichtshof kann Gesetze als verfassungswidrig aufheben.",c:true,w:"Die Normenkontrolle ist eine Kernkompetenz des VfGH."}
+  ]},
+  { fach:"OR", stem:"Welche Aussagen zur Staatsform Österreichs treffen zu?",
+    src:"Skriptum ÖR: Republik / parlamentarische Demokratie", o:[
+    {t:"Österreich ist eine Republik; das Staatsoberhaupt ist auf Zeit gewählt und verantwortlich.",c:true,w:"Republikanisches Prinzip: Staatsoberhaupt auf Zeit, verantwortlich."},
+    {t:"Das Staatsoberhaupt einer Monarchie ist stets auf Zeit gewählt.",c:false,w:"In der Monarchie ist das Staatsoberhaupt typischerweise nicht auf Zeit bestimmt (Erbfolge)."},
+    {t:"In Österreich ist das Staatsoberhaupt ein erblicher Monarch.",c:false,w:"Österreich ist eine Republik, kein erbliches Staatsoberhaupt."},
+    {t:"Österreich ist eine parlamentarische Demokratie.",c:true,w:"Die Staatsgewalt geht vom Volk aus und wird über das Parlament ausgeübt."},
+    {t:"Das Staatsoberhaupt einer Republik ist politisch und rechtlich verantwortlich.",c:true,w:"Anders als ein klassischer Monarch ist es verantwortlich."}
+  ]},
+  { fach:"OR", stem:"Welche Aussagen zum allgemeinen und gleichen Wahlrecht sind richtig?",
+    src:"Skriptum ÖR: Wahlgrundsätze", o:[
+    {t:"Das allgemeine Wahlrecht bedeutet, dass jede Person mit österreichischer Staatsbürgerschaft ab einem bestimmten Alter wahlberechtigt ist.",c:true,w:"Allgemeinheit: grundsätzlich alle Staatsbürger ab dem Wahlalter."},
+    {t:"Das gleiche Wahlrecht bedeutet, dass jeder Stimme derselbe Zählwert zukommt.",c:true,w:"Gleichheit = gleicher Zählwert jeder Stimme."},
+    {t:"Das allgemeine Wahlrecht bedeutet, dass auch Personen ohne Staatsbürgerschaft wählen dürfen.",c:false,w:"Es setzt die Staatsbürgerschaft voraus."},
+    {t:"Das gleiche Wahlrecht bedeutet, dass die Stimmen je nach Bundesland unterschiedlich gewichtet werden.",c:false,w:"Gerade nicht \u2013 alle Stimmen zählen gleich, unabhängig vom Wohnort."},
+    {t:"Das allgemeine Wahlrecht schließt jede Altersgrenze aus.",c:false,w:"Ein Mindestwahlalter bleibt zulässig (16 bzw 18 Jahre)."}
+  ]}
+]}
+];
+var app = document.getElementById("app");
+var S = { view:"home", onlyErrors:false };
+var HKEY = "wire_sim_history_v1";
+
+function loadHist(){ try{ return JSON.parse(localStorage.getItem(HKEY)||"[]"); }catch(e){ return []; } }
+function saveHist(h){ try{ localStorage.setItem(HKEY, JSON.stringify(h)); }catch(e){} }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function letter(i){ return String.fromCharCode(97+i); }
+function fmtTime(sec){ var m=Math.floor(sec/60), s=sec%60; return (m<10?"0":"")+m+":"+(s<10?"0":"")+s; }
+function fmtDate(ts){ var d=new Date(ts); function p(n){return (n<10?"0":"")+n;} return p(d.getDate())+"."+p(d.getMonth()+1)+"."+d.getFullYear()+" "+p(d.getHours())+":"+p(d.getMinutes()); }
+function fachLabel(f){ return f==="PR" ? "Privatrecht" : "\u00d6ffentliches Recht"; }
+
+/* ---------- timer ---------- */
+function startTimer(){ stopTimer(); S.timer=setInterval(tick,1000); }
+function stopTimer(){ if(S.timer){ clearInterval(S.timer); S.timer=null; } }
+function remaining(){ return Math.max(0, Math.round((S.deadline-Date.now())/1000)); }
+function tick(){ if(remaining()<=0){ stopTimer(); submitExam(true); return; } var c=document.getElementById("clock"); if(c){ var r=remaining(); c.textContent=fmtTime(r); if(r<=300) c.classList.add("warn"); } }
+
+/* ---------- flow ---------- */
+function startExam(id){
+  var ex=null; for(var i=0;i<EXAMS.length;i++){ if(EXAMS[i].id===id) ex=EXAMS[i]; }
+  if(!ex) return;
+  S.view="exam"; S.ex=ex; S.idx=0; S.overview=false;
+  S.answers=[]; for(var j=0;j<ex.questions.length;j++) S.answers.push([]);
+  S.deadline=Date.now()+ex.durationMin*60*1000;
+  startTimer(); render(); window.scrollTo(0,0);
+}
+function toggleOpt(i){
+  var arr=S.answers[S.idx], p=arr.indexOf(i);
+  if(p>=0) arr.splice(p,1); else arr.push(i);
+}
+function nav(d){ var n=S.idx+d; if(n<0)n=0; if(n>=S.ex.questions.length)n=S.ex.questions.length-1; S.idx=n; render(); window.scrollTo(0,0); }
+function jump(i){ S.idx=i; S.overview=false; render(); window.scrollTo(0,0); }
+
+function computeResult(){
+  var ex=S.ex, perQ=[], score=0, max=0, by={PR:{s:0,m:0}, OR:{s:0,m:0}};
+  for(var i=0;i<ex.questions.length;i++){
+    var q=ex.questions[i], sel=S.answers[i], cs=0, ws=0, qMax=0;
+    for(var k=0;k<q.o.length;k++){ if(q.o[k].c) qMax++; }
+    for(var a=0;a<sel.length;a++){ if(q.o[sel[a]].c) cs++; else ws++; }
+    var qScore=Math.max(0, cs-ws);
+    score+=qScore; max+=qMax;
+    by[q.fach].s+=qScore; by[q.fach].m+=qMax;
+    perQ.push({cs:cs, ws:ws, qScore:qScore, qMax:qMax, sel:sel.slice()});
+  }
+  return { score:score, max:max, pct: max? Math.round(score/max*100):0, by:by, perQ:perQ };
+}
+function submitExam(auto){
+  stopTimer();
+  var used = S.ex.durationMin*60 - remaining();
+  S.result=computeResult();
+  var h=loadHist();
+  h.unshift({ ts:Date.now(), examId:S.ex.id, title:S.ex.title, score:S.result.score, max:S.result.max, pct:S.result.pct, qCount:S.ex.questions.length, usedSec:used });
+  if(h.length>40) h=h.slice(0,40);
+  saveHist(h);
+  S.view="result"; S.onlyErrors=false; render(); window.scrollTo(0,0);
+}
+function confirmAbgeben(){
+  var answered=0; for(var i=0;i<S.answers.length;i++){ if(S.answers[i].length>0) answered++; }
+  var open=S.ex.questions.length-answered;
+  if(open>0 && !window.confirm("Es sind noch "+open+" Frage(n) ohne Markierung. Prüfung trotzdem abgeben?")) return;
+  submitExam(false);
+}
+function abortExam(){ if(window.confirm("Prüfung abbrechen? Das Ergebnis wird nicht gespeichert.")){ stopTimer(); S.view="home"; render(); window.scrollTo(0,0); } }
+
+/* ---------- render ---------- */
+function render(){
+  if(S.view==="home") app.innerHTML=viewHome();
+  else if(S.view==="exam") app.innerHTML=viewExam();
+  else if(S.view==="result") app.innerHTML=viewResult();
+}
+
+function viewHome(){
+  var hist=loadHist();
+  var cards=EXAMS.map(function(ex){
+    var best=null;
+    for(var i=0;i<hist.length;i++){ if(hist[i].examId===ex.id){ if(best===null||hist[i].pct>best) best=hist[i].pct; } }
+    var bestHtml = best!==null ? '<div class="best">Bestwert: '+best+'%</div>' : '';
+    return '<div class="komm-card"><div><h3>'+esc(ex.title)+'</h3>'+
+      '<div class="meta">'+ex.questions.length+' Fragen \u00b7 '+ex.durationMin+' Min \u00b7 PR + \u00d6R</div>'+bestHtml+
+      '</div><button class="btn" data-act="start" data-id="'+ex.id+'">Starten</button></div>';
+  }).join("");
+  var histHtml;
+  if(hist.length===0){ histHtml='<div class="empty">Noch keine Durchgänge. Starte eine Kommission, um deinen Verlauf aufzubauen.</div>'; }
+  else {
+    histHtml=hist.slice(0,8).map(function(h){
+      return '<div class="hist-row"><span>'+esc(h.title)+' <span class="when">'+fmtDate(h.ts)+'</span></span>'+
+        '<span class="sc">'+h.score+'/'+h.max+' \u00b7 '+h.pct+'%</span></div>';
+    }).join("");
+  }
+  return '<div class="wrap">'+
+    '<div class="hero"><div class="eyebrow">WU Wien \u2013 WiRe Aufnahmeprüfung</div>'+
+    '<h1>Prüfungssimulator</h1>'+
+    '<p>Zwei Prüfungskommissionen unter realen Bedingungen: 84 Minuten, kein Feedback während des Durchgangs, volle Auswertung mit Begründung je Option danach.</p></div>'+
+    '<div class="section-title">Kommissionen</div><div class="komm">'+cards+'</div>'+
+    '<div class="rules"><b>Punkteregel</b><ul>'+
+    '<li>Pro Option: +1 für jede <b>richtig</b> gesetzte Markierung, \u22121 für jede <b>falsch</b> gesetzte.</li>'+
+    '<li>Minimum pro Frage ist <b>0</b> \u2013 Minuspunkte greifen nie auf andere Fragen über.</li>'+
+    '<li>Eine richtige Option <b>nicht</b> zu markieren kostet keinen Minuspunkt (nur den entgangenen Punkt). Im Zweifel also lieber nichts ankreuzen als etwas Falsches.</li>'+
+    '<li>Teilpunkte sind möglich; pro Frage sind 1\u20135 Antworten richtig.</li></ul></div>'+
+    '<div class="section-title">Verlauf</div><div class="hist">'+histHtml+'</div>'+
+    '<div class="footnote">Alle Fragen sind am WU-Skriptum (Privatrecht / \u00d6ffentliches Recht 2026) und an den offiziellen Musterfragen ausgerichtet; jede Option nennt ihre Grundlage. KI-generierte Fragen können Restfehler enthalten \u2013 bei Zweifeln gegen das Skriptum prüfen. Daten werden nur lokal im Browser gespeichert.</div>'+
+    '</div>';
+}
+
+function viewExam(){
+  var ex=S.ex, q=ex.questions[S.idx], n=ex.questions.length;
+  var prog=Math.round((S.idx+1)/n*100);
+  var opts=q.o.map(function(o,i){
+    var on=S.answers[S.idx].indexOf(i)>=0;
+    return '<button class="opt'+(on?" on":"")+'" data-act="toggle" data-i="'+i+'">'+
+      '<span class="mk">'+(on?"\u2713":letter(i))+'</span>'+
+      '<span class="tx">'+esc(o.t)+'</span></button>';
+  }).join("");
+  var last=S.idx===n-1;
+  var top='<div class="topbar"><div class="topbar-in">'+
+    '<span id="clock" class="clock">'+fmtTime(remaining())+'</span>'+
+    '<span class="who"><span class="t">'+esc(ex.title)+'</span><span class="p">Frage '+(S.idx+1)+' / '+n+'</span></span>'+
+    '<span class="acts"><button class="mini" data-act="overview">Übersicht</button>'+
+    '<button class="mini go" data-act="ask-submit">Abgeben</button></span>'+
+    '</div><div class="progbar"><i style="width:'+prog+'%"></i></div></div>';
+  var body='<div class="wrap qwrap">'+
+    '<div class="qhead"><span class="badge '+(q.fach==="PR"?"pr":"or")+'">'+fachLabel(q.fach)+'</span>'+
+    '<span class="qnum">Frage '+(S.idx+1)+'</span></div>'+
+    '<p class="stem">'+esc(q.stem)+'</p>'+
+    '<div class="hint">Mehrere Antworten möglich. Falsch markierte Optionen geben Minuspunkte innerhalb der Frage.</div>'+
+    '<div class="opts">'+opts+'</div></div>';
+  var foot='<div class="navfoot"><div class="navfoot-in">'+
+    '<button class="btn ghost" data-act="prev"'+(S.idx===0?" disabled":"")+'>Zurück</button>'+
+    '<div class="spacer"></div>'+
+    (last? '<button class="btn" data-act="ask-submit">Zur Auswertung</button>'
+         : '<button class="btn" data-act="next">Weiter</button>')+
+    '</div></div>';
+  var modal = S.overview ? overviewModal() : "";
+  return top+body+foot+modal;
+}
+
+function overviewModal(){
+  var ex=S.ex, answered=0;
+  var cells=ex.questions.map(function(q,i){
+    var done=S.answers[i].length>0; if(done) answered++;
+    return '<button class="cell'+(done?" done":"")+(i===S.idx?" cur":"")+'" data-act="jump" data-i="'+i+'">'+(i+1)+'</button>';
+  }).join("");
+  return '<div class="modal" data-act="closeov"><div class="sheet" data-stop="1">'+
+    '<h3>Fragenübersicht</h3><p class="sub">'+answered+' von '+ex.questions.length+' markiert. Tippe eine Nummer, um zu springen.</p>'+
+    '<div class="grid">'+cells+'</div>'+
+    '<div class="legend"><span><i class="d"></i>markiert</span><span><i></i>offen</span></div>'+
+    '<button class="btn" data-act="ask-submit" style="width:100%">Jetzt abgeben</button>'+
+    '</div></div>';
+}
+
+function viewResult(){
+  var ex=S.ex, r=S.result;
+  var filterBtn='<button class="toggle'+(S.onlyErrors?" active":"")+'" data-act="toggleErr">'+(S.onlyErrors?"Alle anzeigen":"Nur Fehler")+'</button>';
+  var cards=ex.questions.map(function(q,i){
+    var pq=r.perQ[i];
+    var hasErr = pq.qScore<pq.qMax || pq.ws>0;
+    if(S.onlyErrors && !hasErr) return "";
+    var opts=q.o.map(function(o,k){
+      var picked=pq.sel.indexOf(k)>=0, cls, mk, tag, tagcls;
+      if(o.c && picked){ cls="correct"; mk="\u2713"; tag="richtig markiert"; tagcls="t-correct"; }
+      else if(o.c && !picked){ cls="missed"; mk=letter(k); tag="verpasst"; tagcls="t-missed"; }
+      else if(!o.c && picked){ cls="wrong"; mk="\u2715"; tag="falsch markiert"; tagcls="t-wrong"; }
+      else { cls=""; mk=letter(k); tag="korrekt offen"; tagcls="t-skip"; }
+      return '<div class="ropt '+cls+'"><span class="rmk">'+mk+'</span><span class="rbody">'+
+        '<span class="rtx">'+esc(o.t)+'<span class="tag '+tagcls+'">'+tag+'</span></span>'+
+        '<div class="rwhy">'+esc(o.w)+'</div></span></div>';
+    }).join("");
+    var ptcls = (pq.qScore===pq.qMax && pq.ws===0) ? "good" : (pq.qScore===0 ? "bad" : "");
+    return '<div class="rev '+(hasErr?"err":"ok")+'">'+
+      '<div class="rh"><span class="badge '+(q.fach==="PR"?"pr":"or")+'">'+fachLabel(q.fach)+'</span>'+
+      '<span class="pts '+ptcls+'">'+pq.qScore+' / '+pq.qMax+' P.</span></div>'+
+      '<p class="rstem">'+(i+1)+'. '+esc(q.stem)+'</p>'+opts+
+      '<div class="src" style="margin-top:14px">Grundlage: '+esc(q.src)+'</div></div>';
+  }).join("");
+  return '<div class="wrap">'+
+    '<div class="res-hero"><div class="eyebrow">'+esc(ex.title)+' \u2013 Auswertung</div>'+
+    '<div class="scorebig">'+r.score+' <small>/ '+r.max+' Punkte</small></div>'+
+    '<div class="pct">'+r.pct+'% erreicht</div>'+
+    '<div class="splits">'+
+    '<span class="split pr"><span class="lbl">Privatrecht</span><b>'+r.by.PR.s+' / '+r.by.PR.m+'</b></span>'+
+    '<span class="split or"><span class="lbl">\u00d6ffentliches Recht</span><b>'+r.by.OR.s+' / '+r.by.OR.m+'</b></span>'+
+    '</div></div>'+
+    '<div class="filterbar"><span class="src">Durchsicht der '+ex.questions.length+' Fragen</span>'+filterBtn+'</div>'+
+    cards+
+    '<div class="filterbar" style="margin-top:24px;margin-bottom:60px">'+
+    '<button class="btn ghost" data-act="home">Zur Startseite</button>'+
+    '<button class="btn" data-act="restart" data-id="'+ex.id+'">Diese Kommission wiederholen</button></div>'+
+    '</div>';
+}
+
+/* ---------- events ---------- */
+app.addEventListener("click", function(e){
+  var t=e.target.closest("[data-act]");
+  if(!t) return;
+  var act=t.getAttribute("data-act");
+  if(act==="start"||act==="restart"){ startExam(t.getAttribute("data-id")); }
+  else if(act==="toggle"){
+    var i=parseInt(t.getAttribute("data-i"),10); toggleOpt(i);
+    var on=S.answers[S.idx].indexOf(i)>=0;
+    t.classList.toggle("on", on);
+    var mk=t.querySelector(".mk"); if(mk) mk.textContent = on ? "\u2713" : letter(i);
+  }
+  else if(act==="next"){ nav(1); }
+  else if(act==="prev"){ nav(-1); }
+  else if(act==="overview"){ S.overview=true; render(); }
+  else if(act==="closeov"){ if(!e.target.closest("[data-stop]")){ S.overview=false; render(); } }
+  else if(act==="jump"){ jump(parseInt(t.getAttribute("data-i"),10)); }
+  else if(act==="ask-submit"){ confirmAbgeben(); }
+  else if(act==="abort"){ abortExam(); }
+  else if(act==="toggleErr"){ S.onlyErrors=!S.onlyErrors; render(); window.scrollTo(0,0); }
+  else if(act==="home"){ S.view="home"; render(); window.scrollTo(0,0); }
+});
+
+render();
+</script>
+</body>
+</html>
